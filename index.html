@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Convertitore Codice Tuffo</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 2rem;
+      background-color: #f5f5f5;
+      color: #333;
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      background-color: #fff;
+      padding: 1.5rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      border-radius: 8px;
+    }
+    label, input, button {
+      display: block;
+      width: 100%;
+    }
+    input {
+      padding: 0.5rem;
+      margin: 0.5rem 0 1rem;
+      font-size: 1rem;
+    }
+    button {
+      padding: 0.6rem;
+      background-color: #007acc;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #005fa3;
+    }
+    #result {
+      margin-top: 1rem;
+      font-size: 1.1rem;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Convertitore Codice Tuffo</h1>
+    <p>Inserisci il codice numerico del tuffo seguito dall'altezza del trampolino o piattaforma (es. <code>1053</code> per un tuffo in avanti con 2½ salti mortali dal trampolino da 3 metri).</p>
+    <label for="diveCode">Codice tuffo:</label>
+    <input type="text" id="diveCode" placeholder="Es. 1013" />
+    <button id="convertBtn">Converti</button>
+    <div id="result"></div>
+  </div>
+
+  <script>
+    // Mappa dei gruppi di tuffo (1-4). Le descrizioni sono in italiano.
+    const groups = {
+      '1': 'tuffo avanti',
+      '2': 'tuffo indietro',
+      '3': 'tuffo rovesciato',
+      '4': 'tuffo interno',
+      '5': 'tuffo con avvitamento',
+      '6': 'tuffo dalla verticale'
+    };
+
+    // Mappa delle posizioni A/B/C/D.
+    const positions = {
+      'A': 'teso',
+      'B': 'carpiato',
+      'C': 'raggruppato',
+      'D': 'libero'
+    };
+
+    // Converti numero di mezzi salti mortali in descrizione.
+    function somersaultDescription(halfSomers) {
+      const full = halfSomers / 2;
+      if (halfSomers === 0) return '';
+      // Determina se è mezzo, uno, ecc.
+      const isHalf = halfSomers % 2 !== 0;
+      const integer = Math.floor(full);
+      let desc = '';
+      if (integer > 0) {
+        desc += integer + (integer === 1 ? ' salto mortale' : ' salti mortali');
+      }
+      if (isHalf) {
+        if (integer > 0) {
+          desc += ' e ';
+        }
+        desc += '½ salto mortale';
+      }
+      return desc;
+    }
+
+    // Converti numero di mezzi avvitamenti in descrizione.
+    function twistDescription(halfTwists) {
+      if (!halfTwists) return '';
+      const full = halfTwists / 2;
+      const isHalf = halfTwists % 2 !== 0;
+      const integer = Math.floor(full);
+      let desc = '';
+      if (integer > 0) {
+        desc += integer + (integer === 1 ? ' avvitamento' : ' avvitamenti');
+      }
+      if (isHalf) {
+        if (integer > 0) {
+          desc += ' e ';
+        }
+        desc += '½ avvitamento';
+      }
+      return desc;
+    }
+
+    // Determina la descrizione dell'altezza (trampolino/piattaforma) basata sui metri.
+    function heightDescription(meters) {
+      switch (meters) {
+        case 1:
+          return 'dal trampolino da 1 metro';
+        case 3:
+          return 'dal trampolino da 3 metri';
+        case 5:
+          return 'dalla piattaforma da 5 metri';
+        case 7:
+          // spesso indicato come 7.5 metri
+          return 'dalla piattaforma da 7.5 metri';
+        case 10:
+          return 'dalla piattaforma da 10 metri';
+        default:
+          return '';
+      }
+    }
+
+    // Funzione principale per convertire il codice tuffo in descrizione.
+    function convertDiveCode(input) {
+      if (!input) return 'Per favore inserisci un codice.';
+
+      // Rimuovi spazi e rendi maiuscolo per uniformità.
+      let codeStr = input.toUpperCase().replace(/\s+/g, '');
+
+      // Estrai l'altezza: controlla se finisce con "10", altrimenti prendi l'ultima cifra.
+      let height;
+      if (codeStr.endsWith('10')) {
+        height = 10;
+        codeStr = codeStr.slice(0, -2);
+      } else {
+        const lastChar = codeStr.slice(-1);
+        if (/\d/.test(lastChar)) {
+          height = parseInt(lastChar, 10);
+          codeStr = codeStr.slice(0, -1);
+        }
+      }
+
+      // Estrai eventuale lettera di posizione (A/B/C/D).
+      let position = '';
+      const lastChar2 = codeStr.slice(-1);
+      if (/[A-D]/.test(lastChar2)) {
+        position = positions[lastChar2];
+        codeStr = codeStr.slice(0, -1);
+      }
+
+      // Ora codeStr dovrebbe essere composto solo da numeri.
+      if (!/^[0-9]+$/.test(codeStr)) {
+        return 'Codice non valido.';
+      }
+
+      // Gestione del gruppo.
+      const groupCode = codeStr.charAt(0);
+      const groupName = groups[groupCode];
+      if (!groupName) {
+        return 'Gruppo di tuffo sconosciuto.';
+      }
+
+      // Descrizione base.
+      let description = '';
+
+      // Se è un tuffo con avvitamento o dalla verticale (5 o 6), ci sono quattro cifre.
+      if (groupCode === '5' || groupCode === '6') {
+        if (codeStr.length < 4) {
+          return 'Codice tuffo incompleto.';
+        }
+        // Per esempio 5231: 5 (avvitato), 2 (gruppo 2), 3 (n mezzi salti mortali), 1 (n mezzi avvitamenti)
+        const group2 = codeStr.charAt(1);
+        const groupName2 = groups[group2] || '';
+        const halfSomers = parseInt(codeStr.charAt(2), 10);
+        const halfTwists = parseInt(codeStr.charAt(3), 10);
+        const somersDesc = somersaultDescription(halfSomers);
+        const twistsDesc = twistDescription(halfTwists);
+        description = `${groupName2} con${somersDesc ? ' ' + somersDesc : ''}${twistsDesc ? ' e ' + twistsDesc : ''}`;
+      } else {
+        // Per gruppi 1-4, la seconda cifra indica se è un tuffo volante, la terza indica i mezzi salti mortali
+        if (codeStr.length < 3) {
+          return 'Codice tuffo incompleto.';
+        }
+        const halfSomers = parseInt(codeStr.charAt(2), 10);
+        const somersDesc = somersaultDescription(halfSomers);
+        if (halfSomers === 0) {
+          description = 'tuffo';
+        } else {
+          description = `${somersDesc}`;
+        }
+      }
+
+      // Combina gruppo e descrizione.
+      let fullDesc;
+      if (groupCode === '5') {
+        // Avvitato: gruppi 2-4 sono gestiti sopra
+        fullDesc = `Tuffo avvitato ${description}`;
+      } else if (groupCode === '6') {
+        fullDesc = `Tuffo dalla verticale ${description}`;
+      } else {
+        fullDesc = `${groupName} ${description}`;
+      }
+
+      // Aggiungi posizione se presente.
+      if (position) {
+        fullDesc += ` in posizione ${position}`;
+      }
+
+      // Aggiungi altezza se presente.
+      if (height) {
+          fullDesc += ` ${heightDescription(height)}`;
+      }
+
+      // Capitalizza la prima lettera.
+      fullDesc = fullDesc.charAt(0).toUpperCase() + fullDesc.slice(1);
+
+      return fullDesc;
+    }
+
+    // Gestione del click sul bottone.
+    document.getElementById('convertBtn').addEventListener('click', function() {
+      const code = document.getElementById('diveCode').value.trim();
+      const resultDiv = document.getElementById('result');
+      const output = convertDiveCode(code);
+      resultDiv.textContent = output;
+    });
+  </script>
+</body>
+</html>
